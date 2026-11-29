@@ -14,7 +14,11 @@
     "migrate:up": "node-pg-migrate up",
     "migrate:down": "node-pg-migrate down",
     "db:seed": "bun --env-file=.env run db:seed:psql",
-    "db:seed:psql": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/seeds/seed.sql"
+    "db:seed:psql": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/seeds/seed.sql",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
@@ -26,15 +30,19 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "^31.0.1",
     "node-pg-migrate": "^9.0.0",
     "prettier": "^3.10.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "bun@1.3.5",
   "ignoreScripts": [

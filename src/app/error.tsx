@@ -1,1 +1,10 @@
-// "use client". Global error boundary: friendly message + reset button. Unstyled for now.
+"use client";
+
+export default function Error({ reset }: { reset: () => void }) {
+  return (
+    <main>
+      <h1>Something went wrong</h1>
+      <button onClick={reset}>Try again</button>
+    </main>
+  );
+}

@@ -1,1 +1,3 @@
-// Suspense fallback for the tasks page.
+export default function Loading() {
+  return <p>Loading tasks…</p>;
+}

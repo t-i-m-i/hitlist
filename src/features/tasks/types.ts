@@ -1,3 +1,18 @@
-// Domain types for this feature (e.g. the entity, its list/detail view models, enums).
-// Task, TaskStatus, ProjectWithTasks (the grouped view).
-// Plain TS types only, no runtime code.
+export type TaskStatus = {
+  id: number;
+  name: string;
+};
+
+export type Task = {
+  id: string;
+  name: string;
+  status: TaskStatus;
+  createdAt: Date;
+};
+
+// A project the user is a member of, with its tasks (possibly none).
+export type ProjectWithTasks = {
+  id: string;
+  name: string;
+  tasks: Task[];
+};

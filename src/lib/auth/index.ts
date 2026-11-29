@@ -1,4 +1,9 @@
-// import "server-only".
-// Auth placeholder. Eventually: getCurrentUser() / requireUser() reading the session cookie.
-// For now (no auth yet): export a hardcoded CURRENT_USER_ID (uuid of a seeded user)
-// and a getCurrentUserId() that returns it. Swap the implementation later; callers don't change.
+import "server-only";
+
+// No auth yet: everyone is the seeded user "Timi" (see db/seeds/seed.sql).
+const CURRENT_USER_ID = "00000000-0000-7000-8000-000000000001";
+
+// Async on purpose, so callers don't change when this reads a session cookie.
+export async function getCurrentUserId(): Promise<string> {
+  return CURRENT_USER_ID;
+}

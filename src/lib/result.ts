@@ -1,2 +1,8 @@
-// Shared return type for Server Actions, e.g. { ok: true, data } | { ok: false, error, fieldErrors? },
-// so forms can render validation errors without throwing.
+// Return type of Server Actions, so forms can render errors without throwing.
+export type Result<T = void> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      error: string;
+      fieldErrors?: Record<string, string[] | undefined>;
+    };

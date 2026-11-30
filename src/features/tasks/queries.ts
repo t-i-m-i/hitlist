@@ -51,7 +51,6 @@ export async function getTasksGroupedByProject(
       });
     }
   }
-  console.log("projects MAP", projects);
 
   return [...projects.values()];
 }

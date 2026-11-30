@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProjectWithTasks } from "../types";
 import { TaskList } from "./TaskList";
+
+// The form pulls in server actions and the db layer; not under test here.
+vi.mock("./AddTaskForm", () => ({ AddTaskForm: () => null }));
 
 afterEach(cleanup);
 

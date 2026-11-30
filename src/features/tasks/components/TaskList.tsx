@@ -1,4 +1,5 @@
 import type { ProjectWithTasks } from "../types";
+import { AddTaskForm } from "./AddTaskForm";
 
 export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
   if (projects.length === 0) return <p>No projects yet.</p>;
@@ -19,6 +20,7 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
               ))}
             </ul>
           )}
+          <AddTaskForm projectId={project.id} />
         </section>
       ))}
     </>

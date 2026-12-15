@@ -30,10 +30,22 @@ export async function createTask(task: {
   projectId: string;
   status: "todo" | "in_progress" | "done";
   createdAt: string;
+  position?: number;
 }) {
   await query(
-    `INSERT INTO tasks (id, name, project_id, status_id, created_at)
-     VALUES ($1, $2, $3, (SELECT id FROM statuses WHERE name = $4), $5)`,
-    [task.id, task.name, task.projectId, task.status, task.createdAt],
+    `INSERT INTO tasks (id, name, project_id, status_id, created_at, position)
+     VALUES (
+      $1, $2, $3, 
+      (SELECT id FROM statuses WHERE name = $4), 
+      $5, $6
+    )`,
+    [
+      task.id,
+      task.name,
+      task.projectId,
+      task.status,
+      task.createdAt,
+      task.position ?? 0,
+    ],
   );
 }

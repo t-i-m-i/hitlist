@@ -11,8 +11,9 @@ export async function createTask(
   userId: string,
 ): Promise<{ id: string }> {
   const rows = await query<{ id: string }>(
-    `INSERT INTO tasks (name, project_id, status_id)
-     SELECT $1, pm.project_id, s.id
+    `INSERT INTO tasks (name, project_id, status_id, position)
+     SELECT $1, pm.project_id, s.id, 
+      COALESCE((SELECT MAX(position) + 1 FROM tasks WHERE project_id = $2), 0)
        FROM project_members pm
        CROSS JOIN statuses s
       WHERE pm.project_id = $2

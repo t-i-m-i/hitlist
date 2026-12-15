@@ -30,7 +30,7 @@ export async function getTasksGroupedByProject(
        LEFT JOIN tasks t ON t.project_id = p.id
        LEFT JOIN statuses s ON s.id = t.status_id
       WHERE pm.user_id = $1
-      ORDER BY p.name, p.id, t.created_at, t.id`,
+      ORDER BY p.name, p.id, t.position, t.created_at, t.id`,
     [userId],
   );
 

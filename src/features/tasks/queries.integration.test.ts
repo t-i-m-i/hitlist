@@ -45,7 +45,7 @@ describe("getTasksGroupedByProject", () => {
     );
   });
 
-  it("orders projects by name and tasks by creation time", async () => {
+  it("orders tasks with equal position by creation time", async () => {
     await createProject(uuid(11), "Zeta");
     await createProject(uuid(12), "Alpha");
     await addMember(uuid(11), ALICE);
@@ -107,5 +107,33 @@ describe("getTasksGroupedByProject", () => {
     await expect(getTasksGroupedByProject("not-a-uuid")).rejects.toBeInstanceOf(
       ValidationError,
     );
+  });
+
+  it("position wins over creation time for sorting", async () => {
+    await createProject(uuid(11), "Zeta");
+    await addMember(uuid(11), ALICE);
+    await createTask({
+      id: uuid(21),
+      name: "created first",
+      projectId: uuid(11),
+      status: "todo",
+      createdAt: "2026-01-01T00:00:00Z",
+      position: 1,
+    });
+    await createTask({
+      id: uuid(22),
+      name: "created second",
+      projectId: uuid(11),
+      status: "done",
+      createdAt: "2026-01-02T00:00:00Z",
+      position: 0,
+    });
+
+    const projects = await getTasksGroupedByProject(ALICE);
+
+    expect(projects[0].tasks.map((t) => t.name)).toEqual([
+      "created second",
+      "created first",
+    ]);
   });
 });

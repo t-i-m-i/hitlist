@@ -1,0 +1,15 @@
+.container {
+  margin-bottom: 16px;
+  display: flex;
+}
+.input {
+  flex: 1;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid var(--foreground);
+}
+.btn {
+  margin-left: 4px;
+  padding: 16px;
+  border-radius: 8px;
+}

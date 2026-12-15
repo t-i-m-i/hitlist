@@ -1,0 +1,11 @@
+.list {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.listItem {
+  border: 1px solid var(--foreground);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 8px;
+}

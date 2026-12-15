@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import "./styles/normalize.css";
+import "./styles/rwd.css";
+import "./styles/globals.css";
 
 export const metadata: Metadata = {
   title: "Hitlist",

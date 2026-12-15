@@ -1,0 +1,64 @@
+/* Minimal responsive base. Assumes modern-normalize (box-sizing, text-size-adjust) is loaded first. */
+
+/* Media scales down with its container and keeps its aspect ratio. */
+img,
+svg,
+video,
+canvas {
+	max-width: 100%;
+	height: auto;
+}
+
+/* Images are inline by default, which leaves a gap under them. */
+img,
+video {
+	display: block;
+}
+
+/* Wide tables scroll inside their own box instead of the whole page.
+   Wrap tables in <div class="table-scroll"> */
+.table-scroll {
+	overflow-x: auto;
+}
+
+/* Long words and URLs wrap instead of overflowing. */
+body {
+	overflow-wrap: break-word;
+}
+
+/* Form fields never exceed their container. */
+input,
+select,
+textarea {
+	max-width: 100%;
+}
+
+/* iOS Safari zooms into inputs with a font size under 16px. */
+input,
+select,
+textarea {
+	font-size: max(1rem, 16px);
+}
+
+/* Flex and grid children can't shrink below their content size by default. */
+:where(main, section, article) > * {
+	min-width: 0;
+}
+
+/* Full-height layouts: dvh follows mobile browser toolbars, vh doesn't. */
+body {
+	min-height: 100vh;
+	min-height: 100dvh;
+}
+
+/* Respect users who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+	}
+}

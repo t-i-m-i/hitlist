@@ -10,3 +10,16 @@ export const createTaskSchema = z.object({
 });
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+
+export const reorderTasksSchema = z.object({
+  projectId: z.uuid("Invalid project"),
+  ids: z
+    .array(z.uuid().transform((s) => s.toLowerCase()))
+    .min(1)
+    .max(500)
+    .refine((arr) => new Set(arr).size === arr.length, {
+      message: "IDs must be unique",
+    }),
+});
+
+export type ReorderTasksInput = z.infer<typeof reorderTasksSchema>;

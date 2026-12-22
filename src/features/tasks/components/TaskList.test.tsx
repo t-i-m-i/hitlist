@@ -6,6 +6,7 @@ import { TaskList } from "./TaskList";
 
 // The form pulls in server actions and the db layer; not under test here.
 vi.mock("./AddTaskForm", () => ({ AddTaskForm: () => null }));
+vi.mock("../actions", () => ({ reorderTasksAction: () => null }));
 
 afterEach(cleanup);
 

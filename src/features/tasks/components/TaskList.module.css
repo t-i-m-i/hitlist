@@ -3,9 +3,56 @@
   padding: 0;
   list-style: none;
 }
+
+/* The li is the stable hit area and anchor for the insertion line. It has no visuals and never moves, which avoids dragover flicker. */
 .listItem {
+  margin-bottom: 8px;
+  position: relative;
+}
+
+/* The visible card. Block so transform applies. */
+.content {
+  display: block;
   border: 1px solid var(--foreground);
   border-radius: 8px;
   padding: 16px;
-  margin-bottom: 8px;
+  transition: transform 120ms ease;
+}
+
+/* Nudge away from the insertion line, making room for the dragged item. */
+.movingUp .content {
+  transform: translateY(3px);
+}
+
+.movingDown .content {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    transition: none;
+  }
+}
+
+.dragging {
+  opacity: 0.5;
+}
+
+.movingUp::before,
+.movingDown::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 1px;
+  border-top: 1px dashed var(--foreground);
+  pointer-events: none; /* don't interfere with dragover/drop */
+}
+
+.movingUp::before {
+  top: -3px;
+}
+
+.movingDown::after {
+  bottom: -3px;
 }

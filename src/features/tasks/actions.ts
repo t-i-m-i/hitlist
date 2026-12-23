@@ -43,7 +43,6 @@ export async function reorderTasksAction(
   projectId: string,
   ids: string[],
 ): Promise<Result> {
-  await new Promise((r) => setTimeout(r, 2000));
   const userId = await getCurrentUserId();
 
   const parsed = reorderTasksSchema.safeParse({

@@ -5,8 +5,13 @@ import { z } from "zod";
 import { getCurrentUserId } from "@/lib/auth";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import type { Result } from "@/lib/result";
-import { createTask, reorderTasks } from "./mutations";
-import { createTaskSchema, reorderTasksSchema } from "./schemas";
+import { createTask, reorderTasks, setTaskStatus } from "./mutations";
+import {
+  createTaskSchema,
+  reorderTasksSchema,
+  setTaskStatusSchema,
+} from "./schemas";
+import type { StatusName } from "./types";
 
 export async function addTask(
   _prevState: Result | null,
@@ -74,6 +79,37 @@ export async function reorderTasksAction(
     throw err;
   }
 
+  revalidatePath("/tasks");
+  return { ok: true, data: undefined };
+}
+
+export async function setTaskStatusAction(
+  taskId: string,
+  status: StatusName,
+): Promise<Result> {
+  // await new Promise((r) => setTimeout(r, 2000)); // test delay for optimistic UI
+  const userId = await getCurrentUserId();
+
+  const parsed = setTaskStatusSchema.safeParse({ taskId, status });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Invalid input",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    await setTaskStatus(parsed.data, userId);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return {
+        ok: false,
+        error: "Task not found.",
+      };
+    }
+    throw err;
+  }
   revalidatePath("/tasks");
   return { ok: true, data: undefined };
 }

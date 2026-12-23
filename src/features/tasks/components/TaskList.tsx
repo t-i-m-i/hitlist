@@ -2,10 +2,10 @@
 
 import { clsx } from "clsx";
 import { startTransition, useOptimistic, useRef, useState } from "react";
-import type { ProjectWithTasks } from "../types";
+import type { OptimisticAction, ProjectWithTasks } from "../types";
 import { AddTaskForm } from "./AddTaskForm";
 import s from "./TaskList.module.css";
-import { reorderTasksAction } from "../actions";
+import { reorderTasksAction, setTaskStatusAction } from "../actions";
 import { moveTask } from "../ordering";
 
 export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
@@ -16,24 +16,34 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
-  const [optimisticList, reorder] = useOptimistic(
+  const [optimisticList, applyOptimistic] = useOptimistic(
     projects,
-    (
-      currentList,
-      action: { projectId: string; draggedTaskId: string; targetId: string },
-    ) =>
-      currentList.map((project) =>
-        project.id === action.projectId
-          ? {
-              ...project,
-              tasks: moveTask(
-                project.tasks,
-                action.draggedTaskId,
-                action.targetId,
-              ),
-            }
-          : project,
-      ),
+    (currentList, action: OptimisticAction) => {
+      switch (action.type) {
+        case "reorder":
+          return currentList.map((project) =>
+            project.id === action.projectId
+              ? {
+                  ...project,
+                  tasks: moveTask(
+                    project.tasks,
+                    action.draggedTaskId,
+                    action.targetId,
+                  ),
+                }
+              : project,
+          );
+        case "setStatus":
+          return currentList.map((project) => ({
+            ...project,
+            tasks: project.tasks.map((task) =>
+              task.id === action.taskId
+                ? { ...task, status: { ...task.status, name: action.status } }
+                : task,
+            ),
+          }));
+      }
+    },
   );
 
   const dragstartHandler = (
@@ -78,7 +88,12 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
       const reorderedTasks = moveTask(projectTasks, draggedTaskId, targetId);
       const ids = reorderedTasks.map((t) => t.id);
       startTransition(async () => {
-        reorder({ projectId, draggedTaskId, targetId });
+        applyOptimistic({
+          type: "reorder",
+          projectId,
+          draggedTaskId,
+          targetId,
+        });
         const result = await reorderTasksAction(projectId, ids);
         if (!result.ok) setErrorMessage(result.error);
       });
@@ -89,6 +104,25 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
     taskRef.current = null; // Clear the reference after drag ends
     setDraggingId(null);
     setOverId(null);
+  };
+
+  const handleTaskStatusChange = (taskId: string, checked: boolean) => {
+    setErrorMessage(null);
+    const status = checked ? "done" : "todo";
+    startTransition(async () => {
+      applyOptimistic({
+        type: "setStatus",
+        taskId,
+        status,
+      });
+      const result = await setTaskStatusAction(
+        taskId,
+        status,
+      );
+      if (!result.ok) {
+        setErrorMessage(`Failed to update task status: ${result.error}`);
+      }
+    });
   };
 
   if (optimisticList.length === 0) return <p>No projects yet.</p>;
@@ -127,6 +161,13 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
                     onDragEnd={dragendHandler}
                   >
                     <span className={s.content}>
+                      <input
+                        type="checkbox"
+                        checked={task.status.name === "done"}
+                        onChange={(e) =>
+                          handleTaskStatusChange(task.id, e.target.checked)
+                        }
+                      />
                       {task.name} ({task.status.name})
                     </span>
                   </li>

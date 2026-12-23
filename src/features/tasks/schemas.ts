@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STATUS_NAMES } from "./types";
 
 export const createTaskSchema = z.object({
   name: z
@@ -23,3 +24,11 @@ export const reorderTasksSchema = z.object({
 });
 
 export type ReorderTasksInput = z.infer<typeof reorderTasksSchema>;
+
+const statusNameSchema = z.enum(STATUS_NAMES);
+export const setTaskStatusSchema = z.object({
+  taskId: z.uuid(),
+  status: statusNameSchema,
+});
+
+export type SetTaskInput = z.infer<typeof setTaskStatusSchema>;

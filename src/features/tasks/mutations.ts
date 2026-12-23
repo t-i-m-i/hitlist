@@ -1,7 +1,11 @@
 import "server-only";
 import { query, withTransaction } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
-import type { CreateTaskInput, ReorderTasksInput } from "./schemas";
+import type {
+  CreateTaskInput,
+  ReorderTasksInput,
+  SetTaskInput,
+} from "./schemas";
 
 // Creates a task in "todo" state. The membership check is part of the INSERT,
 // so there is no window between "is the user allowed" and "write".
@@ -76,4 +80,26 @@ export async function reorderTasks(
       [input.projectId, input.ids],
     );
   });
+}
+
+export async function setTaskStatus(
+  input: SetTaskInput,
+  userId: string,
+): Promise<{ id: string }> {
+  const rows = await query<{ id: string }>(
+    `UPDATE tasks
+      SET status_id = (SELECT s.id FROM statuses s WHERE s.name = $1)
+      WHERE id = $2
+        AND EXISTS (
+          SELECT 1
+          FROM project_members pm
+          WHERE pm.project_id = tasks.project_id
+          AND pm.user_id = $3
+        )
+      RETURNING id`,
+    [input.status, input.taskId, userId],
+  );
+
+  if (rows.length === 0) throw new NotFoundError("Task not found");
+  return rows[0];
 }

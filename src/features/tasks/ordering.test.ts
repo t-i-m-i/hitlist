@@ -7,7 +7,7 @@ const createdAt = new Date(); // we need to create date once
 const task = (id: string) => ({
   id,
   name: "Some task",
-  status: { id: 1, name: "todo" },
+  status: { id: 1, name: "todo" as const },
   createdAt,
 });
 

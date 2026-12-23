@@ -1,6 +1,9 @@
+export const STATUS_NAMES = ["todo", "in_progress", "done"] as const;
+export type StatusName = (typeof STATUS_NAMES)[number];
+
 export type TaskStatus = {
   id: number;
-  name: string;
+  name: StatusName;
 };
 
 export type Task = {
@@ -16,3 +19,12 @@ export type ProjectWithTasks = {
   name: string;
   tasks: Task[];
 };
+
+export type OptimisticAction =
+  | {
+      type: "reorder";
+      projectId: string;
+      draggedTaskId: string;
+      targetId: string;
+    }
+  | { type: "setStatus"; taskId: string; status: StatusName };

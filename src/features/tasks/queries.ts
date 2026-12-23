@@ -1,6 +1,6 @@
 import "server-only";
 import { query } from "@/lib/db";
-import type { ProjectWithTasks } from "./types";
+import type { ProjectWithTasks, StatusName } from "./types";
 
 type Row = {
   project_id: string;
@@ -47,7 +47,7 @@ export async function getTasksGroupedByProject(
         id: row.task_id,
         name: row.task_name!,
         createdAt: row.task_created_at!,
-        status: { id: row.status_id!, name: row.status_name! },
+        status: { id: row.status_id!, name: row.status_name! as StatusName },
       });
     }
   }

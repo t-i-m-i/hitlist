@@ -12,11 +12,17 @@
 
 /* The visible card. Block so transform applies. */
 .content {
-  display: block;
+  /* display: block; */
+  display: flex;
   border: 1px solid var(--foreground);
   border-radius: 8px;
   padding: 16px;
   transition: transform 120ms ease;
+}
+
+.taskName {
+  flex: 1;
+  margin-left: 8px;
 }
 
 /* Nudge away from the insertion line, making room for the dragged item. */
@@ -55,4 +61,11 @@
 
 .movingDown::after {
   bottom: -3px;
+}
+
+.deleteBtn {
+  margin-left: 8px;
+  background-color: tomato;
+  color: #fff;
+  cursor: pointer;
 }

@@ -27,4 +27,5 @@ export type OptimisticAction =
       draggedTaskId: string;
       targetId: string;
     }
-  | { type: "setStatus"; taskId: string; status: StatusName };
+  | { type: "setStatus"; taskId: string; status: StatusName }
+  | { type: "delete"; taskId: string };

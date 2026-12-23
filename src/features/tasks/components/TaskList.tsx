@@ -5,7 +5,11 @@ import { startTransition, useOptimistic, useRef, useState } from "react";
 import type { OptimisticAction, ProjectWithTasks } from "../types";
 import { AddTaskForm } from "./AddTaskForm";
 import s from "./TaskList.module.css";
-import { reorderTasksAction, setTaskStatusAction } from "../actions";
+import {
+  deleteTaskAction,
+  reorderTasksAction,
+  setTaskStatusAction,
+} from "../actions";
 import { moveTask } from "../ordering";
 
 export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
@@ -41,6 +45,11 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
                 ? { ...task, status: { ...task.status, name: action.status } }
                 : task,
             ),
+          }));
+        case "delete":
+          return currentList.map((project) => ({
+            ...project,
+            tasks: project.tasks.filter((task) => task.id !== action.taskId),
           }));
       }
     },
@@ -115,12 +124,26 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
         taskId,
         status,
       });
-      const result = await setTaskStatusAction(
-        taskId,
-        status,
-      );
+      const result = await setTaskStatusAction(taskId, status);
       if (!result.ok) {
         setErrorMessage(`Failed to update task status: ${result.error}`);
+      }
+    });
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    if (!confirm("Are you sure you want to delete this task?")) {
+      return;
+    }
+    setErrorMessage(null);
+    startTransition(async () => {
+      applyOptimistic({
+        type: "delete",
+        taskId,
+      });
+      const result = await deleteTaskAction(taskId);
+      if (!result.ok) {
+        setErrorMessage(`Failed to delete task: ${result.error}`);
       }
     });
   };
@@ -168,7 +191,15 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
                           handleTaskStatusChange(task.id, e.target.checked)
                         }
                       />
-                      {task.name} ({task.status.name})
+                      <span className={s.taskName}>{task.name}</span>
+                      <button
+                        type="button"
+                        aria-label={`Delete task ${task.name}`}
+                        onClick={() => handleDeleteTask(task.id)}
+                        className={s.deleteBtn}
+                      >
+                        Delete
+                      </button>
                     </span>
                   </li>
                 ))}

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { STATUS_NAMES } from "./types";
 
+const taskId = z.uuid();
+
 export const createTaskSchema = z.object({
   name: z
     .string()
@@ -9,7 +11,6 @@ export const createTaskSchema = z.object({
     .max(200, "Name is too long"),
   projectId: z.uuid("Invalid project"),
 });
-
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 
 export const reorderTasksSchema = z.object({
@@ -22,13 +23,16 @@ export const reorderTasksSchema = z.object({
       message: "IDs must be unique",
     }),
 });
-
 export type ReorderTasksInput = z.infer<typeof reorderTasksSchema>;
 
 const statusNameSchema = z.enum(STATUS_NAMES);
 export const setTaskStatusSchema = z.object({
-  taskId: z.uuid(),
+  taskId,
   status: statusNameSchema,
 });
-
 export type SetTaskInput = z.infer<typeof setTaskStatusSchema>;
+
+export const deleteTaskSchema = z.object({
+  taskId,
+});
+export type DeleteTaskInput = z.infer<typeof deleteTaskSchema>;

@@ -3,6 +3,7 @@ import { query, withTransaction } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import type {
   CreateTaskInput,
+  DeleteTaskInput,
   ReorderTasksInput,
   SetTaskInput,
 } from "./schemas";
@@ -98,6 +99,27 @@ export async function setTaskStatus(
         )
       RETURNING id`,
     [input.status, input.taskId, userId],
+  );
+
+  if (rows.length === 0) throw new NotFoundError("Task not found");
+  return rows[0];
+}
+
+export async function deleteTask(
+  input: DeleteTaskInput,
+  userId: string,
+): Promise<{ id: string }> {
+  const rows = await query<{ id: string }>(
+    `DELETE FROM tasks
+      WHERE id = $1
+        AND EXISTS (
+          SELECT 1
+          FROM project_members pm
+          WHERE pm.project_id = tasks.project_id
+          AND pm.user_id = $2
+        )
+      RETURNING id`,
+    [input.taskId, userId],
   );
 
   if (rows.length === 0) throw new NotFoundError("Task not found");

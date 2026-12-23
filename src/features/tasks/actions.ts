@@ -5,9 +5,15 @@ import { z } from "zod";
 import { getCurrentUserId } from "@/lib/auth";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import type { Result } from "@/lib/result";
-import { createTask, reorderTasks, setTaskStatus } from "./mutations";
+import {
+  createTask,
+  deleteTask,
+  reorderTasks,
+  setTaskStatus,
+} from "./mutations";
 import {
   createTaskSchema,
+  deleteTaskSchema,
   reorderTasksSchema,
   setTaskStatusSchema,
 } from "./schemas";
@@ -87,7 +93,6 @@ export async function setTaskStatusAction(
   taskId: string,
   status: StatusName,
 ): Promise<Result> {
-  // await new Promise((r) => setTimeout(r, 2000)); // test delay for optimistic UI
   const userId = await getCurrentUserId();
 
   const parsed = setTaskStatusSchema.safeParse({ taskId, status });
@@ -103,6 +108,34 @@ export async function setTaskStatusAction(
     await setTaskStatus(parsed.data, userId);
   } catch (err) {
     if (err instanceof NotFoundError) {
+      return {
+        ok: false,
+        error: "Task not found.",
+      };
+    }
+    throw err;
+  }
+  revalidatePath("/tasks");
+  return { ok: true, data: undefined };
+}
+
+export async function deleteTaskAction(taskId: string): Promise<Result> {
+  const userId = await getCurrentUserId();
+
+  const parsed = deleteTaskSchema.safeParse({ taskId });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Invalid input",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    await deleteTask(parsed.data, userId);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      revalidatePath("/tasks"); // guard deleting task in another tab
       return {
         ok: false,
         error: "Task not found.",

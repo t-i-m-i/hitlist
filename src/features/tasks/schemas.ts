@@ -36,3 +36,13 @@ export const deleteTaskSchema = z.object({
   taskId,
 });
 export type DeleteTaskInput = z.infer<typeof deleteTaskSchema>;
+
+export const editTaskSchema = z.object({
+  taskId,
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(200, "Name is too long"),
+});
+export type EditTaskInput = z.infer<typeof editTaskSchema>;

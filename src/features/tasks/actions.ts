@@ -8,12 +8,14 @@ import type { Result } from "@/lib/result";
 import {
   createTask,
   deleteTask,
+  editTask,
   reorderTasks,
   setTaskStatus,
 } from "./mutations";
 import {
   createTaskSchema,
   deleteTaskSchema,
+  editTaskSchema,
   reorderTasksSchema,
   setTaskStatusSchema,
 } from "./schemas";
@@ -136,6 +138,34 @@ export async function deleteTaskAction(taskId: string): Promise<Result> {
   } catch (err) {
     if (err instanceof NotFoundError) {
       revalidatePath("/tasks"); // guard deleting task in another tab
+      return {
+        ok: false,
+        error: "Task not found.",
+      };
+    }
+    throw err;
+  }
+  revalidatePath("/tasks");
+  return { ok: true, data: undefined };
+}
+
+export async function editTaskAction(
+  taskId: string,
+  name: string,
+): Promise<Result> {
+  const userId = await getCurrentUserId();
+  const parsed = editTaskSchema.safeParse({ taskId, name });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Invalid input",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+  try {
+    await editTask(parsed.data, userId);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
       return {
         ok: false,
         error: "Task not found.",

@@ -28,4 +28,5 @@ export type OptimisticAction =
       targetId: string;
     }
   | { type: "setStatus"; taskId: string; status: StatusName }
+  | { type: "edit"; taskId: string; trimmedDraft: string }
   | { type: "delete"; taskId: string };

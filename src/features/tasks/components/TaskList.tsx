@@ -7,6 +7,7 @@ import { AddTaskForm } from "./AddTaskForm";
 import s from "./TaskList.module.css";
 import {
   deleteTaskAction,
+  editTaskAction,
   reorderTasksAction,
   setTaskStatusAction,
 } from "../actions";
@@ -19,6 +20,11 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
   // ui effects
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+
+  // edit
+  const [editedTaskId, setEditedTaskId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string>("");
+  const [isUpdating, setIsUpdating] = useState<boolean>(false);
 
   const [optimisticList, applyOptimistic] = useOptimistic(
     projects,
@@ -43,6 +49,15 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
             tasks: project.tasks.map((task) =>
               task.id === action.taskId
                 ? { ...task, status: { ...task.status, name: action.status } }
+                : task,
+            ),
+          }));
+        case "edit":
+          return currentList.map((project) => ({
+            ...project,
+            tasks: project.tasks.map((task) =>
+              task.id === action.taskId
+                ? { ...task, name: action.trimmedDraft }
                 : task,
             ),
           }));
@@ -148,6 +163,50 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
     });
   };
 
+  const handleEditTask = (taskId: string, taskName: string) => {
+    if (isUpdating) return; // prevent race while saving
+    setEditedTaskId(taskId);
+    setDraft(taskName);
+  };
+  const handleCancelEdit = () => {
+    setEditedTaskId(null);
+    setDraft("");
+    setIsUpdating(false);
+  };
+  const handleUpdateTask = (taskId: string, taskName: string) => {
+    // prevent duplicate request when editor is open
+    if (isUpdating) return;
+    setIsUpdating(true);
+
+    // handle edit
+    const trimmedDraft = draft.trim();
+    if (trimmedDraft.length === 0 || trimmedDraft === taskName) {
+      handleCancelEdit();
+      return;
+    }
+
+    // clear error msg before start transition
+    setErrorMessage(null);
+    startTransition(async () => {
+      applyOptimistic({
+        type: "edit",
+        taskId,
+        trimmedDraft,
+      });
+      try {
+        const result = await editTaskAction(taskId, trimmedDraft);
+        if (!result.ok) setErrorMessage(`Failed to edit task: ${result.error}`);
+        else handleCancelEdit();
+      } catch {
+        // catch error other then Result failure
+        setErrorMessage("Failed to edit task. Please try again.");
+      } finally {
+        // unblock save
+        setIsUpdating(false);
+      }
+    });
+  };
+
   if (optimisticList.length === 0) return <p>No projects yet.</p>;
 
   return (
@@ -175,7 +234,7 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
                         i !== draggedIdx &&
                         (i > draggedIdx ? s.movingDown : s.movingUp),
                     )}
-                    draggable
+                    draggable={editedTaskId !== task.id}
                     onDragStart={(e) =>
                       dragstartHandler(e, project.id, task.id)
                     }
@@ -191,15 +250,64 @@ export function TaskList({ projects }: { projects: ProjectWithTasks[] }) {
                           handleTaskStatusChange(task.id, e.target.checked)
                         }
                       />
-                      <span className={s.taskName}>{task.name}</span>
-                      <button
-                        type="button"
-                        aria-label={`Delete task ${task.name}`}
-                        onClick={() => handleDeleteTask(task.id)}
-                        className={s.deleteBtn}
-                      >
-                        Delete
-                      </button>
+                      <span className={s.taskName}>
+                        {editedTaskId === task.id ? (
+                          <input
+                            autoFocus
+                            type="text"
+                            maxLength={200}
+                            value={draft}
+                            onChange={(e) => setDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.nativeEvent.isComposing) return; // Enter that confirms an IME composition shouldn't save
+                              if (e.key === "Enter")
+                                handleUpdateTask(task.id, task.name);
+                              else if (e.key === "Escape" && !isUpdating)
+                                handleCancelEdit();
+                            }}
+                          />
+                        ) : (
+                          <span>{task.name}</span>
+                        )}
+                      </span>
+                      <span>
+                        {editedTaskId === task.id ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleUpdateTask(task.id, task.name)
+                              }
+                              disabled={isUpdating}
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCancelEdit()}
+                              disabled={isUpdating}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleEditTask(task.id, task.name)}
+                            disabled={isUpdating}
+                          >
+                            Edit
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          aria-label={`Delete task ${task.name}`}
+                          onClick={() => handleDeleteTask(task.id)}
+                          className={s.deleteBtn}
+                        >
+                          Delete
+                        </button>
+                      </span>
                     </span>
                   </li>
                 ))}

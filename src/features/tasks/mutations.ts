@@ -4,6 +4,7 @@ import { NotFoundError, ValidationError } from "@/lib/errors";
 import type {
   CreateTaskInput,
   DeleteTaskInput,
+  EditTaskInput,
   ReorderTasksInput,
   SetTaskInput,
 } from "./schemas";
@@ -16,7 +17,7 @@ export async function createTask(
   userId: string,
 ): Promise<{ id: string }> {
   const rows = await query<{ id: string }>(
-    `INSERT INTO tasks (name, project_id, status_id, position)
+    /*sql*/ `INSERT INTO tasks (name, project_id, status_id, position)
      SELECT $1, pm.project_id, s.id,
       COALESCE((SELECT MAX(position) + 1 FROM tasks WHERE project_id = $2), 0)
        FROM project_members pm
@@ -44,7 +45,7 @@ export async function reorderTasks(
     // Step 1: the project's current task ids, only if the user is a member.
     // ORDER BY makes concurrent reorders lock rows in the same order (no deadlock).
     const { rows: current } = await client.query<{ id: string }>(
-      `SELECT t.id
+      /*sql*/ `SELECT t.id
          FROM tasks t
          JOIN project_members pm ON pm.project_id = t.project_id
         WHERE t.project_id = $1
@@ -73,7 +74,7 @@ export async function reorderTasks(
     // unnest(...) WITH ORDINALITY turns the array into rows (id, n), where n is
     // the 1-based place of the id in the array; that place is the new position.
     await client.query(
-      `UPDATE tasks t
+      /*sql*/ `UPDATE tasks t
           SET position = v.n - 1
          FROM unnest($2::uuid[]) WITH ORDINALITY AS v(id, n)
         WHERE t.id = v.id
@@ -88,7 +89,7 @@ export async function setTaskStatus(
   userId: string,
 ): Promise<{ id: string }> {
   const rows = await query<{ id: string }>(
-    `UPDATE tasks
+    /*sql*/ `UPDATE tasks
       SET status_id = (SELECT s.id FROM statuses s WHERE s.name = $1)
       WHERE id = $2
         AND EXISTS (
@@ -110,7 +111,7 @@ export async function deleteTask(
   userId: string,
 ): Promise<{ id: string }> {
   const rows = await query<{ id: string }>(
-    `DELETE FROM tasks
+    /*sql*/ `DELETE FROM tasks
       WHERE id = $1
         AND EXISTS (
           SELECT 1
@@ -120,6 +121,28 @@ export async function deleteTask(
         )
       RETURNING id`,
     [input.taskId, userId],
+  );
+
+  if (rows.length === 0) throw new NotFoundError("Task not found");
+  return rows[0];
+}
+
+export async function editTask(
+  input: EditTaskInput,
+  userId: string,
+): Promise<{ id: string }> {
+  const rows = await query<{ id: string }>(
+    /*sql*/ `UPDATE tasks
+      SET name = $2
+      WHERE id = $1
+      AND EXISTS (
+          SELECT 1
+          FROM project_members pm
+          WHERE pm.project_id = tasks.project_id
+          AND pm.user_id = $3
+        )
+    RETURNING id`,
+    [input.taskId, input.name, userId],
   );
 
   if (rows.length === 0) throw new NotFoundError("Task not found");
